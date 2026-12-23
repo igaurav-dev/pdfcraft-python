@@ -3,7 +3,7 @@
 # definitions the PDFCraft API validates requests against.
 # Editing it by hand will be silently overwritten on the next sync.
 
-CONTRACT_HASH = "f5af303a2509e0d11d0c6efdc069e9acb80fddcd43a337a4789fa8f538f2588a"
+CONTRACT_HASH = "55f7496b4df1c854e267c4df67f051ace3032ffcfc34243a265e2222e1f246a9"
 
 #: Stable machine-readable codes. Branch on these, never on the message.
 ERROR_CODES: tuple[str, ...] = (
@@ -70,3 +70,45 @@ FINDING_LAYERS: tuple[str, ...] = (
     "machine",
     "geometric",
 )
+
+#: Page operations: what a /v1/pdf/* call returns. The client sets it per method.
+PDF_OUTPUT_MODES: tuple[str, ...] = (
+    "binary",
+    "url",
+    "base64",
+)
+
+COMPRESS_LEVELS: tuple[str, ...] = (
+    "light",
+    "balanced",
+    "strong",
+)
+
+PAGE_POSITIONS: tuple[str, ...] = (
+    "top-left",
+    "top-center",
+    "top-right",
+    "bottom-left",
+    "bottom-center",
+    "bottom-right",
+)
+
+IMAGE_PAGE_SIZES: tuple[str, ...] = (
+    "fit",
+    "a4",
+    "letter",
+)
+
+#: The step names a pipeline accepts, in no particular order.
+PIPELINE_STEPS: tuple[str, ...] = (
+    "merge",
+    "images_to_pdf",
+    "compress",
+    "page_numbers",
+    "watermark",
+    "rotate",
+    "metadata",
+    "split",
+)
+
+MAX_PIPELINE_STEPS = 10
