@@ -227,3 +227,47 @@ def test_accessibility_enums_are_generated_not_typed() -> None:
     assert A11Y_SEVERITIES[0] == "blocker"
     assert "succeeded" in SCAN_STATUSES
     assert set(FINDING_LAYERS) == {"machine", "geometric"}
+
+
+# ── page operations ─────────────────────────────────────────────────────
+
+
+def test_pdf_merge_encodes_bytes_and_asks_for_binary(server: str) -> None:
+    out = client(server).pdf.merge(files=[b"%PDF-a", "aGVsbG8=", "https://x.test/a.pdf"], bookmarks=True)
+    assert out.startswith(b"%PDF")
+    sent = STATE["requests"][0]  # type: ignore[index]
+    assert sent["path"] == "/v1/pdf/merge"
+    # bytes become base64; base64 and URLs pass through untouched.
+    assert sent["body"] == {
+        "files": ["JVBERi1h", "aGVsbG8=", "https://x.test/a.pdf"],
+        "bookmarks": True,
+        "output": "binary",
+    }
+
+
+def test_pdf_split_returns_files_from_base64(server: str) -> None:
+    body = json.dumps(
+        {"id": "pdf_1", "files": [{"name": "p1.pdf", "content_type": "application/pdf", "data": "JVBERi0x"}], "usage": {"pages": 1}}
+    ).encode()
+    STATE["script"] = [(200, body, {"content-type": "application/json"})]
+    files = client(server).pdf.split(file=b"%PDF", mode="every", size=1)
+    assert files[0].name == "p1.pdf" and files[0].data == b"%PDF-1"
+    assert STATE["requests"][0]["body"]["output"] == "base64"  # type: ignore[index]
+
+
+def test_pdf_metadata_reads_without_set_and_writes_with_it(server: str) -> None:
+    STATE["script"] = [(200, b'{"id":"pdf_1","metadata":{"pages":2}}', {}), (200, b"%PDF-new", {})]
+    pdf = client(server)
+    assert pdf.pdf.metadata(file=b"%PDF")["metadata"]["pages"] == 2
+    assert pdf.pdf.metadata(file=b"%PDF", set={"title": "x"}) == b"%PDF-new"
+    first, second = STATE["requests"]  # type: ignore[misc]
+    assert "output" not in first["body"]
+    assert second["body"]["set"] == {"title": "x"}
+
+
+def test_pipeline_run_posts_the_steps(server: str) -> None:
+    STATE["script"] = [(200, b'{"id":"pdf_1","files":[],"usage":{"pages":0}}', {})]
+    client(server).pipeline.run(files=[b"%PDF"], steps=[{"merge": {}}, {"compress": {"level": "strong"}}])
+    sent = STATE["requests"][0]  # type: ignore[index]
+    assert sent["path"] == "/v1/pipeline"
+    assert sent["body"]["steps"] == [{"merge": {}}, {"compress": {"level": "strong"}}]

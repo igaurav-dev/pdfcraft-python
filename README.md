@@ -76,6 +76,29 @@ same answer — which is the point if you are reconciling numbers.
 Extraction is billed per page read, so `options={"pages": "1-3"}` narrows the bill as well as
 the work.
 
+## Page operations
+
+Every free tool on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) is also a method, run on
+the server by the same code. A file may be `bytes`, base64, or an https URL. Pages count from 1.
+
+```python
+merged = client.pdf.merge(files=[open("a.pdf", "rb").read(), open("b.pdf", "rb").read()], bookmarks=True)
+smaller = client.pdf.compress(file=merged, level="balanced")
+signed = client.pdf.stamp_image(file=smaller, image=open("sig.png", "rb").read(), x=0.6, y=0.1, width=0.25)
+pages = client.pdf.to_images(file=signed, format="png", dpi=150)   # [PdfFile(name, content_type, data)]
+text = client.pdf.to_markdown(file=signed)["markdown"]
+
+# Up to ten steps in one call; split can only come last.
+[out] = client.pipeline.run(files=[a, b], steps=[{"merge": {}}, {"page_numbers": {"format": "{n}"}}])
+```
+
+`merge`, `pages`, `rotate`, `delete_pages`, `extract_pages`, `compress`, `stamp_image`,
+`fill_form`, `page_numbers`, `watermark` and `from_images` return the PDF as `bytes`; `split`,
+`to_images` and `pipeline.run` return a list of `PdfFile`; `to_markdown`, `to_text` and
+`form_fields` return a dict. `metadata(file=...)` reads, and with `set=` or `clear=True` it
+returns the rewritten PDF. Billed one unit per page processed. Password-protected PDFs are
+refused with `unsupported_file`.
+
 ## Async
 
 For documents slow enough that you would rather not hold the connection:

@@ -23,6 +23,7 @@ import urllib.request
 from typing import Any, Mapping, Sequence
 
 from ._errors import PDFCraftError, to_error
+from ._pdf import PdfOperations, Pipeline
 from ._version import __version__
 
 DEFAULT_BASE_URL = "https://api.pdfcraft.dev"
@@ -61,6 +62,10 @@ class PDFCraft:
         # Injectable so the tests can run without a network, and so anyone
         # behind a corporate proxy can hand in their own opener.
         self._opener = opener or urllib.request.build_opener()
+        #: Page operations: merge, split, compress, sign, fill forms and the rest.
+        self.pdf = PdfOperations(self)
+        #: Several page operations in one call.
+        self.pipeline = Pipeline(self.pdf)
 
     # ── rendering ─────────────────────────────────────────────────────────
 
