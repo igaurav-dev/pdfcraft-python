@@ -7,7 +7,12 @@
 #
 #   ./scripts/publish.sh --dry-run          # every check, stops before uploading
 #   ./scripts/publish.sh                    # checks, then asks, then uploads
-#   ./scripts/publish.sh --yes              # no prompt, for CI
+#   ./scripts/publish.sh --yes              # no prompt, for scripts
+#
+# GitHub publishes for real (.github/workflows/release.yml, on a version tag). It
+# runs this with --dry-run and uploads the dist/ these checks passed on.
+# --allow-published lets a version that is already on PyPI through, for checks
+# between releases.
 #
 # Set PDFCRAFT_BASE_URL and PDFCRAFT_API_KEY to also render a real PDF through
 # the built wheel. Without them that check is skipped and says so.
@@ -18,13 +23,19 @@ set -euo pipefail
 
 DRY_RUN=0
 ASSUME_YES=0
+ALLOW_PUBLISHED=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --yes | -y) ASSUME_YES=1 ;;
+    --allow-published) ALLOW_PUBLISHED=1 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+if [ "$ALLOW_PUBLISHED" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+  echo '--allow-published only makes sense with --dry-run' >&2
+  exit 2
+fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PKG_DIR="$PWD"
@@ -82,7 +93,10 @@ if command -v curl >/dev/null 2>&1; then
   CODE="$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 15 \
     "https://pypi.org/pypi/${NAME}/${VERSION}/json" || echo 000)"
   case "$CODE" in
-    200) die "$NAME $VERSION is already on PyPI. A version can never be reused — bump it." ;;
+    200)
+      [ "$ALLOW_PUBLISHED" -eq 1 ] || die "$NAME $VERSION is already on PyPI. A version can never be reused — bump it."
+      skip "$VERSION is already on PyPI (--allow-published)"
+      ;;
     404) ok "$VERSION is unclaimed" ;;
     000) skip 'no network — could not check PyPI' ;;
     *)   skip "PyPI answered HTTP $CODE, which proves nothing — check by hand" ;;

@@ -78,8 +78,9 @@ the work.
 
 ## Page operations
 
-Every free tool on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) is also a method, run on
-the server by the same code. A file may be `bytes`, base64, or an https URL. Pages count from 1.
+Sixteen of the free tools on [pdfcraft.dev/tools](https://pdfcraft.dev/tools/) are also methods,
+run on the server by the same code. The other five (unlock, protect, edit, PDF to Excel and
+OCR) run only in the browser. A file may be `bytes`, base64, or an https URL. Pages count from 1.
 
 ```python
 merged = client.pdf.merge(files=[open("a.pdf", "rb").read(), open("b.pdf", "rb").read()], bookmarks=True)
@@ -104,7 +105,7 @@ refused with `unsupported_file`.
 For documents slow enough that you would rather not hold the connection:
 
 ```python
-job = client.render_async(url="https://example.com/huge", webhookUrl="https://you/hook")
+job = client.render_async(url="https://example.com/huge", callback_url="https://you/hook")
 status = client.get_render(job["id"])
 ```
 

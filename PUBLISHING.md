@@ -1,42 +1,39 @@
-# Publishing `pdfcraft` to PyPI
+# Publishing `pdfcraft-dev` to PyPI
 
-The name **`pdfcraft` is unclaimed** (checked with `pip index versions pdfcraft`, which
-returns nothing). Note that an unrelated project called **`pdf-craft`** exists at 2.2.0 — a
-different name under PyPI's normalisation rules, but close enough that the README and the
-project description should make clear which one this is.
+The distribution is **`pdfcraft-dev`** and it imports as `pdfcraft`. PyPI refuses the shorter name
+because it is too close to the unrelated `pdf-craft`.
+
+GitHub does the upload, from `.github/workflows/release.yml`, when a version tag is pushed. Nobody
+needs a PyPI token.
 
 ## Once, to set up
 
-1. Create the PyPI project by uploading the first release (below). There is no way to reserve
-   a name without publishing.
-2. Prefer a **Trusted Publisher** (PyPI → the project → Publishing) over a long-lived API
-   token, so no credential sits on disk. A token works too; scope it to this project only.
+1. On PyPI, open the project's **Publishing** page and add a GitHub publisher: owner
+   `igaurav-dev`, repository `pdfcraft-python`, workflow `release.yml`, environment `pypi`.
+2. On GitHub, under **Settings, Environments**, create `pypi` and add yourself as a required
+   reviewer. Every release then waits for your approval before it uploads.
 
 ## Every release
 
-```bash
-# 1. The contract, first. A release whose generated constants are stale ships
-#    something that disagrees with the server.
-node ../pdfcraft/packages/contract/scripts/sync-polyglot.mjs .
-git diff --stat src/pdfcraft/_contract.py     # empty is fine; non-empty needs a version bump
+1. Sync the contract, and bump the version if it changed:
 
-# 2. Bump the version in ONE place.
-$EDITOR src/pdfcraft/_version.py
+   ```bash
+   node ../pdfcraft/packages/contract/scripts/sync-polyglot.mjs .
+   git diff --stat src/pdfcraft/_contract.py
+   ```
 
-# 3. Test.
-PYTHONPATH=src python3 -m pytest tests/ -q
+2. Set the version in `src/pdfcraft/_version.py` and add a section for it to `CHANGELOG.md`.
+3. Merge to `main`. The checks run; nothing is published.
+4. Tag that commit, which starts the release:
 
-# 4. Build both artefacts.
-python3 -m pip install --upgrade build twine
-python3 -m build                       # -> dist/*.whl and dist/*.tar.gz
+   ```bash
+   git tag -a v1.6.0 -m "pdfcraft-dev 1.6.0" && git push origin v1.6.0
+   ```
 
-# 5. Check the rendered README before it is public; PyPI will not let you
-#    re-upload the same version to fix a broken one.
-python3 -m twine check dist/*
+5. Approve the `pypi` deployment on the run's page.
 
-# 6. Upload.
-python3 -m twine upload dist/*
-```
+`./scripts/publish.sh --dry-run` runs the same checks on your machine. Without `--dry-run` it
+uploads from there with a token, as a fallback.
 
 ## The rule that has no undo
 
