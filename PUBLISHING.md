@@ -33,7 +33,8 @@ needs a PyPI token.
 5. Approve the `pypi` deployment on the run's page.
 
 `./scripts/publish.sh --dry-run` runs the same checks on your machine. Without `--dry-run` it
-uploads from there with a token, as a fallback.
+uploads from there with your own login. Push the tag afterwards as well: GitHub sees that the version
+is already on PyPI, uploads nothing, and adds the release notes.
 
 ## The rule that has no undo
 
